@@ -82,13 +82,11 @@ def load_panderm(panderm_repo, checkpoint, device):
     return model.eval().to(device)
 
 
-# ---------------------------------------------------------------------------
 # Full fine-tuning. We took the recipe from PanDerm's own script (classification/run_class_finetuning.py):
 # AdamW, weight decay 0.05, layer decay 0.65, drop_path 0.2, cosine schedule with warm-up.
 # Our changes: 8 epochs where they have 50, warm-up 1, batch 64 with lr 2.5e-4 (Goyal et al. 2017,
 # https://arxiv.org/abs/1706.02677), plain BCE, and our "light" augmentation.
 # Layer-wise decay: Bao et al. 2022 (BEiT), https://arxiv.org/abs/2106.08254
-# ---------------------------------------------------------------------------
 def build_finetune(panderm_repo, checkpoint, drop_path=0.2):
     """PanDerm_Base with a single output, ready for fine-tuning."""
     model = _modeling(panderm_repo).panderm_base_patch16_224_finetune(

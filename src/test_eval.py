@@ -119,7 +119,7 @@ def _interval(values):
 # builds the tables that go into summary.md
 def _markdown(result):
     lines = [
-        f"# Test set (opened once) — {result['n_images']} images, {result['n_melanomas']} melanomas, "
+        f"# Test set (opened once): {result['n_images']} images, {result['n_melanomas']} melanomas, "
         f"{result['n_patients']} patients\n",
         "| Model | AUPRC [95% CI] | AUROC [95% CI] | Found / malignant | False alarms | ECE | "
         "AUPRC w/o Queensland+Sydney |",

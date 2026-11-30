@@ -130,25 +130,6 @@ def build_results(runs_dir, out_csv=None, tuned_all=False):
     return df
 
 
-def summarise(results):
-    """Mean and std across the folds."""
-    return (
-        results
-        .groupby(["experiment", "depth"])[["auroc", "auprc", "recall", "f1", "ece"]]
-        .agg(["mean", "std"])
-        .round(4)
-    )
-
-
-# E0 once more, now with the tuned threshold
-def e0b(runs_dir, depth, fold, seed=0):
-    """E0, with its threshold tuned on inner validation."""
-    return (
-        score_run(Path(runs_dir) / f"E0_{depth}_f{fold}_s{seed}", threshold="tuned")
-        | {"experiment": "E0b"}
-    )
-
-
 # Written with AI (Claude).
 def tuning_summary(folder, out_name="summary.md"):
     """Writes summary.md for a tuning folder: a small table, scored on inner validation only."""
@@ -201,8 +182,8 @@ def _augmentation_table(runs):
     for step in steps:
         values = [auc.get((step, fold)) for fold in folds]
         found = [value for value in values if value is not None]
-        mean = f"{np.mean(found):.3f}" if len(found) == len(folds) else "–"
-        cells = [f"{value:.3f}" if value is not None else "–" for value in values]
+        mean = f"{np.mean(found):.3f}" if len(found) == len(folds) else "-"
+        cells = [f"{value:.3f}" if value is not None else "-" for value in values]
         lines.append(f"| {step} | " + " | ".join(cells) + f" | {mean} |")
     return lines
 
@@ -240,7 +221,6 @@ def _counts_table(runs, keys):
     return lines
 
 
-# ---------------------------------------------------------------------------
 # The decision rules. They were written down before the grid was run.
 
 # both experiments are compared on the same folds, which keeps it fair

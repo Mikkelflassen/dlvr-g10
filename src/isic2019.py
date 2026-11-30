@@ -24,7 +24,6 @@ import numpy as np
 import pandas as pd
 from PIL import Image
 
-KAGGLE_SLUG = "cdeotte/jpeg-isic2019-256x256"
 MIN_T = 6
 _POP = np.array([bin(i).count("1") for i in range(256)], dtype=np.uint8)
 
@@ -95,7 +94,7 @@ def build(splits_dir, root2020, root2019, out_figure=None, workers=2):
     h2020 = phash_all(ours.path, workers)
     h2019 = phash_all(ext.path, workers)
 
-    # How often are two *unrelated* ISIC 2020 images within T of each other (false alarms)?
+    # How often are two unrelated ISIC 2020 images within T of each other (false alarms)?
     _random_pairs(ours, h2020, T, summary)
 
     # 3. ISIC 2019 against ISIC 2020: the image name is the same, or the hash is within T.

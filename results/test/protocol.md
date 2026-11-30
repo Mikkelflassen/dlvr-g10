@@ -1,6 +1,6 @@
 # Our test set protocol
 
-We wrote this on 2 November 2026, before we opened the test set (commit `0ed4b91`, then `docs/test_protocol.md`). On 9 November we moved the file here and shortened the wording. No model, setting, threshold or rule was changed. The first test predictions are from 3 November (commits `ab6141f`, `4ad8bb6`, `71402e9`).
+We wrote this on 2 November 2026, before we opened the test set (the first version is commit `0ed4b91`). The first test predictions are from 3 November.
 
 The locked test set is `splits/test_split.csv`. It has 4,630 images. We made it once on 22 September 2026 and did not use it until this final test.
 
@@ -23,7 +23,7 @@ We only score these three models on the test set.
 
 - For each model we use the score at which 80% of the melanomas are found in the pooled held-out predictions of its 5 fold runs (499 melanomas). The values are in `configs/test.json` (winner 0.0181, E0 0.0112, E6 0.1222).
 - We chose this rule because "best F1" on about 80 inner-validation melanomas did not transfer well (15-44% found on the held-out folds), while "find 80%" transferred to 74-86%.
-- One thing to be careful about: the final model is trained again on all dev images, so its scores may be a little different from the fold models.
+- The final model is trained again on all dev images, so its scores may be a little different from the fold models.
 
 ## What we report (`src/test_eval.py`)
 

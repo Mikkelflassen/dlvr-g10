@@ -80,7 +80,7 @@ def save(fig, name):
     plt.close(fig)
 
 
-# ---- Figure 1: the grid, full fine-tuning, the 5 held-out folds together ----
+# Figure 1: the grid, full fine-tuning, the 5 held-out folds together
 grid = {"Plain BCE (E0)": "E0", "Weighted BCE (E1)": "E1", "Balanced sampling (E2)": "E2",
         "Focal loss (E3)": "E3", "E2 + E3 (E5)": "E5", "AUC-margin (E6)": "E6"}
 grid = {name: held_out("results/runs", code + "_full_f{f}_s0") for name, code in grid.items()}
@@ -96,7 +96,7 @@ plt.tight_layout()
 save(fig, "fig1b_grid_confmat")
 
 
-# ---- Figure 2: the main extension steps ----
+# Figure 2: the main extension steps
 steps = {"Plain BCE (E0)": ("results/runs", "E0_full_f{f}_s0"),
          "ResNet-18 + ISIC 2019": ("results/m12", "E0_full_f{f}_s0_isic2019"),
          "PanDerm, frozen": ("results/m12", "E0_frozen_f{f}_s0_panderm"),
@@ -108,7 +108,7 @@ pr_curves(steps, ax)
 save(fig, "fig2_extension_pr")
 
 
-# ---- Figure 3: training length, loss curves from Lab 4a (fold 0) ----
+# Figure 3: training length, loss curves from Lab 4a (fold 0)
 runs = {"8 epochs (our setting)": "E0_full_f0_s0_panderm_ft_isic2019",
         "50-epoch schedule (stopped after 29)": "E0_full_f0_s0_panderm_ft_isic2019_e50"}
 fig, all_axes = plt.subplots(2, 2, figsize=(10, 7.5))
@@ -135,7 +135,7 @@ plt.tight_layout()
 save(fig, "fig3_training_curves")
 
 
-# ---- Figure 4: locked test set ----
+# Figure 4: locked test set
 summary = json.load(open(REPO / "results/test/summary.json"))
 test_runs = {"Plain BCE (E0)": ("E0", "E0_full_final_s0"),
              "AUC-margin (E6)": ("E6", "E6_full_final_s0"),

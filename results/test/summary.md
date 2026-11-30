@@ -1,4 +1,4 @@
-# Test set (opened once) — 4630 images, 82 melanomas, 309 patients
+# Test set (opened once): 4630 images, 82 melanomas, 309 patients
 
 | Model | AUPRC [95% CI] | AUROC [95% CI] | Found / malignant | False alarms | ECE | AUPRC w/o Queensland+Sydney |
 |---|---|---|---|---|---|---|

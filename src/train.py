@@ -7,13 +7,6 @@ Adapted from:
       https://github.com/haqishen/SIIM-ISIC-Melanoma-Classification-1st-Place-Solution/blob/master/train.py
 The way we work (a fixed seed, changing one thing at a time) comes from A. Karpathy:
   https://karpathy.github.io/2019/04/25/recipe/
-
-`run` is the main function. Its steps are:
-  1. settings     _add_defaults, _check_settings
-  2. data         _load_data, _make_loaders
-  3. network      _build_network, _build_optimizer
-  4. training     _train_one_epoch, _score_epoch (and _resume / _save_state for long runs)
-  5. results      _predictions, then preds.csv, history.csv and config.json
 """
 import json
 import os
@@ -28,7 +21,7 @@ import pandas as pd
 import torch
 from sklearn.metrics import roc_auc_score, average_precision_score
 
-from data import load_splits, inner_split, make_loader, sampling_weights
+from data import load_splits, inner_split, make_loader
 from models import build_model, default_lr
 from losses import build_loss
 
@@ -103,10 +96,6 @@ def predict(model, loader, device, amp=False):
     return torch.cat(all_probs).numpy()
 
 
-# ---------------------------------------------------------------------------
-# 1. Settings
-# ---------------------------------------------------------------------------
-
 # settings missing from the config get the defaults below (the grid ran with these defaults)
 def _add_defaults(cfg, device):
     cfg.setdefault("seed", 0)
@@ -148,10 +137,6 @@ def _add_defaults(cfg, device):
 
     if cfg["experiment"] in SAMPLER_EXPERIMENTS:
         cfg.setdefault("mal_frac", 0.5)
-        # "fixed" keeps one share for all epochs. "progressive" is progressively-balanced
-        # sampling (Kang et al., 2020, Sec. 3, https://arxiv.org/abs/1910.09217), where the share
-        # starts at the natural one in the first epoch and ends at mal_frac in the last.
-        cfg.setdefault("sampling", "fixed")
     return cfg
 
 
@@ -164,10 +149,6 @@ def _check_settings(cfg):
         raise ValueError(f"pos_weight is set but the experiment is {experiment}; it only has an effect on E1")
     if cfg.get("mal_frac") is not None and experiment not in SAMPLER_EXPERIMENTS:
         raise ValueError(f"mal_frac is set but the experiment is {experiment}; it only has an effect on E2/E5")
-    if cfg.get("sampling") is not None and experiment not in SAMPLER_EXPERIMENTS:
-        raise ValueError(f"sampling is set but the experiment is {experiment}; it only has an effect on E2/E5")
-    if experiment in SAMPLER_EXPERIMENTS and cfg["sampling"] not in ("fixed", "progressive"):
-        raise ValueError(f"sampling must be 'fixed' or 'progressive', got {cfg['sampling']!r}")
     if (cfg.get("gamma") is not None or cfg.get("alpha") is not None) and experiment not in FOCAL_EXPERIMENTS:
         raise ValueError(f"gamma/alpha is set but the experiment is {experiment}; it only has an effect on E3/E5")
 
@@ -182,10 +163,6 @@ def _run_name(cfg, final):
         name += "_" + cfg["tag"]
     return name
 
-
-# ---------------------------------------------------------------------------
-# 2. Data
-# ---------------------------------------------------------------------------
 
 def _load_data(cfg, splits_dir, data_root, final):
     """Gives back train_df, train_2020, inner_val, held and the metadata columns (None if unused).
@@ -252,10 +229,6 @@ def _make_loaders(cfg, train_df, train_2020, inner_val, held, meta_cols):
     return train_loader, val_loader, check_loader, held_loader, train_check
 
 
-# ---------------------------------------------------------------------------
-# 3. Network, loss and optimizer
-# ---------------------------------------------------------------------------
-
 def _build_network(cfg, device):
     if cfg["backbone"] != "panderm_base":
         if cfg["meta"]:
@@ -291,10 +264,6 @@ def _build_optimizer(model, cfg, steps_per_epoch):
     params = [p for p in model.parameters() if p.requires_grad]
     return torch.optim.Adam(params, lr=cfg["lr"]), None
 
-
-# ---------------------------------------------------------------------------
-# 4. Training
-# ---------------------------------------------------------------------------
 
 # See also lecture 2, Code 1 and lab 2 (training loop).
 # Adapted from [T] `train_model`.
@@ -465,10 +434,6 @@ def auc_stage(model, cfg, train_df, train_loader, val_loader, inner_val, check_l
     return best_auc
 
 
-# ---------------------------------------------------------------------------
-# 5. Results
-# ---------------------------------------------------------------------------
-
 # each image gets one prediction, as in [H] `evaluate.py`
 def _predictions(model, final, inner_val, held, val_loader, held_loader, device, amp):
     def table(df, loader, split):
@@ -481,10 +446,6 @@ def _predictions(model, final, inner_val, held, val_loader, held_loader, device,
                       table(held, held_loader, "held_fold")])
 
 
-# ---------------------------------------------------------------------------
-# The whole run
-# ---------------------------------------------------------------------------
-
 # The setup code here was written with AI (Claude). Borrowed parts name their source above.
 def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoch_hook=None):
     """Trains a single run. The settings are in cfg (experiment, depth, fold, seed, epochs and so on).
@@ -496,7 +457,7 @@ def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoc
     """
     device = device or ("cuda" if torch.cuda.is_available() else "cpu")
 
-    # 1. settings
+    # settings
     cfg = _add_defaults(dict(cfg), device)
     _check_settings(cfg)
     set_seed(cfg["seed"])
@@ -505,19 +466,19 @@ def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoc
     out = Path(runs_dir) / name
     out.mkdir(parents=True, exist_ok=True)
 
-    # 2. data
+    # data
     train_df, train_2020, inner_val, held, meta_cols = _load_data(cfg, splits_dir, data_root, final)
     train_loader, val_loader, check_loader, held_loader, train_check = _make_loaders(
         cfg, train_df, train_2020, inner_val, held, meta_cols)
 
-    # 3. network, loss and optimizer
+    # network, loss and optimizer
     model = _build_network(cfg, device)
     criterion = build_loss(cfg["experiment"], cfg.get("pos_weight"), cfg.get("gamma", 2.0),
                            device, cfg.get("alpha", -1))
     optimizer, lr_schedule = _build_optimizer(model, cfg, len(train_loader))
     scaler = torch.amp.GradScaler("cuda", enabled=cfg["amp"])
 
-    # 4. training. As in [H], the epoch with the best inner validation AUROC is kept.
+    # training. As in [H], the epoch with the best inner validation AUROC is kept.
     # See also lecture 6, Code 7 (saving the best epoch).
     step = 0
     history = []
@@ -543,13 +504,7 @@ def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoc
         else:
             torch.save(model.state_dict(), best_model_params_path)
 
-        natural = float(train_df.target.mean())    # the true share of melanomas
         for epoch in range(start_epoch, cfg["epochs"]):
-            share = None
-            if cfg.get("sampling") == "progressive":
-                share = natural + epoch / max(cfg["epochs"] - 1, 1) * (cfg["mal_frac"] - natural)
-                train_loader.sampler.weights = sampling_weights(train_df.target.values, share)
-
             epoch_loss, step = _train_one_epoch(model, train_loader, criterion, optimizer, scaler,
                                                 lr_schedule, step, device, cfg["amp"])
             scores, held_scores = _score_epoch(model, criterion, cfg, device,
@@ -560,7 +515,6 @@ def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoc
                             "train_loss": float(epoch_loss),    # during training, on augmented images
                             **scores,                           # on clean images and on inner validation
                             "minutes": round((time.time() - since) / 60, 2),
-                            **({"mal_frac": round(share, 4)} if share is not None else {}),
                             **held_scores})
             print(f"  epoch {epoch}  loss {epoch_loss:.4f}  "
                   f"train-clean AUROC {scores['train_clean_auroc']:.4f}  "
@@ -588,7 +542,7 @@ def run(cfg, splits_dir, data_root, runs_dir, device=None, resume_dir=None, epoc
         best_auc = auc_stage(model, cfg, train_df, train_loader, val_loader, inner_val, check_loader,
                              train_check, device, history, since)
 
-    # 5. results
+    # results
     preds = _predictions(model, final, inner_val, held, val_loader, held_loader, device, cfg["amp"])
     preds.to_csv(out / "preds.csv", index=False)
     pd.DataFrame(history).to_csv(out / "history.csv", index=False)
