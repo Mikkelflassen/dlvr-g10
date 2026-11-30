@@ -33,6 +33,7 @@ def _metrics(y, p, t):
     }
 
 
+# Written with AI (Claude).
 def evaluate(repo, out_dir=None, seed=0):
     """Scores the three final models on the test set and writes summary.json and summary.md to out_dir."""
     repo = Path(repo)

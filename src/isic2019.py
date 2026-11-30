@@ -211,6 +211,7 @@ def _figure(dup, ours, path, T, n=8):
     plt.close(fig)
 
 
+# Written with AI (Claude).
 def pairs_figure(splits_dir, root2020, root2019, path, per_distance=6):
     """A few example pairs for every hash distance."""
     import matplotlib.pyplot as plt

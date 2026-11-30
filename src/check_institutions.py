@@ -1,4 +1,5 @@
 """Looks up the institution of every ISIC 2020 image, and counts images and melanomas per institution.
+Written with AI (Claude).
 
 The pretraining data of PanDerm (Yan et al. 2025) include Australian cohorts. The Queensland
 images in ISIC 2020 (Rotemberg et al. 2021, Sci Data 8:34) could be from the same studies.
